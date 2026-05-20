@@ -1,0 +1,157 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+}
+
+enum UserRole {
+  LOK_SABHA_USER
+  VIDHAN_SABHA_USER
+  BLOCK_USER
+  PANCHAYAT_USER
+  BOOTH_USER
+}
+
+enum GeographyType {
+  LOK_SABHA
+  VIDHAN_SABHA
+  BLOCK
+  PANCHAYAT
+  BOOTH
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum EducationLevel {
+  PRIMARY
+  MIDDLE
+  HIGH_SCHOOL
+  INTERMEDIATE
+  GRADUATE
+  POST_GRADUATE
+  OTHER
+}
+
+model Geography {
+  id   String        @id @default(uuid())
+  name String
+  type GeographyType
+
+  parentId String?
+
+  parent Geography? @relation("GeoHierarchy", fields: [parentId], references: [id])
+
+  children Geography[] @relation("GeoHierarchy")
+
+  users User[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Admin {
+  id String @id @default(uuid())
+
+  name String
+
+  mobile String @unique
+
+  role Role @default(SUPER_ADMIN)
+
+  isActive Boolean @default(true)
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+}
+
+model User {
+  id String @id @default(uuid())
+
+  name String
+
+  age Int
+
+  gender Gender
+
+  dob DateTime?
+
+  mobile String @unique
+
+  alternateMobile String?
+
+  whatsappPrimary Boolean @default(false)
+
+  whatsappAlternate Boolean @default(false)
+
+  aadhaarNumber String? @unique
+
+  photo String?
+
+  aadhaarDocument String?
+
+  educationLevel EducationLevel?
+
+  role UserRole
+
+  geographyId String
+
+  geography Geography @relation(fields: [geographyId], references: [id])
+
+  address UserAddress?
+
+  createdById String?
+
+  createdBy User? @relation("UserHierarchy", fields: [createdById], references: [id])
+
+  createdUsers User[] @relation("UserHierarchy")
+
+  isActive Boolean @default(true)
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+}
+
+model UserAddress {
+  id String @id @default(uuid())
+
+  userId String @unique
+
+  user User @relation(fields: [userId], references: [id])
+
+  addressLine1 String?
+
+  addressLine2 String?
+
+  wardNumber String?
+
+  pincode String?
+
+  state String?
+
+  district String?
+
+  postOffice String?
+
+  policeStation String?
+
+  subDistrict String?
+
+  villageTown String?
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+}
