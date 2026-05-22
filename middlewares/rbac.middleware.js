@@ -1,37 +1,18 @@
 import { Forbidden } from "../utils/errors.js";
 
 const allowRoles =
-  (...roles) => {
+  (...roles) =>
+  (req, res, next) => {
 
-    return (
-      req,
-      res,
-      next
-    ) => {
+    if (!req.user) {
+      throw Forbidden("Unauthorized");
+    }
 
-      try {
+    if (!roles.includes(req.user.role)) {
+      throw Forbidden("Access denied");
+    }
 
-        //
-        // ROLE CHECK
-        //
-        if (
-          !roles.includes(
-            req.admin.role
-          )
-        ) {
-          return next(
-            Forbidden(
-              "You do not have permission"
-            )
-          );
-        }
-
-        next();
-
-      } catch (err) {
-        next(err);
-      }
-    };
+    next();
   };
 
 export default allowRoles;

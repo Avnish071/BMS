@@ -1,26 +1,28 @@
 export const userCreationRules = {
 
-  LOK_SABHA: [
-    "VIDHAN_SABHA",
-    "BLOCK",
-    "PANCHAYAT",
-    "BOOTH",
+  SUPER_ADMIN: [
+    "LOK_SABHA_USER",
+    "VIDHAN_SABHA_USER",
+    "BLOCK_USER",
+    "PANCHAYAT_USER",
+    "BOOTH_USER",
   ],
 
-  VIDHAN_SABHA: [
-    "BLOCK",
-    "PANCHAYAT",
-    "BOOTH",
+  LOK_SABHA_USER: [
+    "VIDHAN_SABHA_USER",
   ],
 
-  BLOCK: [
-    "PANCHAYAT",
-    "BOOTH",
+  VIDHAN_SABHA_USER: [
+    "BLOCK_USER",
   ],
 
-  PANCHAYAT: [
-    "BOOTH",
+  BLOCK_USER: [
+    "PANCHAYAT_USER",
   ],
 
-  BOOTH: [],
+  PANCHAYAT_USER: [
+    "BOOTH_USER",
+  ],
+
+  BOOTH_USER: [],
 };

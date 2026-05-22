@@ -1,106 +1,234 @@
 import otpGenerator from "otp-generator";
 import jwt from "jsonwebtoken";
+
 import redis from "../../config/redis.js";
 
 import * as repo from "./auth.repository.js";
 
-import { NotFound, Unauthorized, BadRequest } from "../../utils/errors.js";
+import {
+  NotFound,
+  Unauthorized,
+  BadRequest,
+} from "../../utils/errors.js";
 
+//
+// ROLE LEVELS
+//
+const getRoleLevel = (role) => {
+  const levels = {
+    LOK_SABHA_USER: 1,
+    VIDHAN_SABHA_USER: 2,
+    BLOCK_USER: 3,
+    PANCHAYAT_USER: 4,
+    BOOTH_USER: 5,
+  };
+
+  return levels[role] || 0;
+};
+
+//
+// SEND OTP
+//
 export const sendOtp = async ({ mobile }) => {
-  const admin = await repo.findAdminByMobile(mobile);
-  const user = await repo.findUserByMobile(mobile);
+  //
+  // CHECK ADMIN
+  //
+  const admin =
+    await repo.findAdminByMobile(
+      mobile
+    );
+
+  //
+  // CHECK USER
+  //
+  const user =
+    await repo.findUserByMobile(
+      mobile
+    );
 
   if (!admin && !user) {
-    throw NotFound("User not found");
+    throw NotFound(
+      "User not found"
+    );
   }
 
-  if (admin && !admin.isActive) {
-    throw Unauthorized("Admin disabled");
+  //
+  // ADMIN STATUS
+  //
+  if (
+    admin &&
+    !admin.isActive
+  ) {
+    throw Unauthorized(
+      "Admin disabled"
+    );
   }
 
-  if (user && !user.isActive) {
-    throw Unauthorized("User disabled");
+  //
+  // USER STATUS
+  //
+  if (
+    user &&
+    !user.isActive
+  ) {
+    throw Unauthorized(
+      "User disabled"
+    );
   }
 
-  const otp = otpGenerator.generate(6, {
-    upperCaseAlphabets: false,
-    lowerCaseAlphabets: false,
-    specialChars: false,
-  });
+  //
+  // GENERATE OTP
+  //
+  const otp =
+    otpGenerator.generate(6, {
+      upperCaseAlphabets: false,
+      lowerCaseAlphabets: false,
+      specialChars: false,
+    });
 
-  await redis.set(`otp:${mobile}`, otp, "EX", 300);
+  //
+  // SAVE OTP
+  //
+  await redis.set(
+    `otp:${mobile}`,
+    otp,
+    "EX",
+    300
+  );
 
   console.log("OTP:", otp);
 
-  return {
-    success: true,
-    message: "OTP sent successfully",
-  };
+  //
+  // RETURN ONLY DATA
+  //
+  return null;
 };
 
-export const verifyOtp = async ({ mobile, otp }) => {
-  const storedOtp = await redis.get(`otp:${mobile}`);
+//
+// VERIFY OTP
+//
+export const verifyOtp = async ({
+  mobile,
+  otp,
+}) => {
+
+  //
+  // GET STORED OTP
+  //
+  const storedOtp =
+    await redis.get(
+      `otp:${mobile}`
+    );
 
   if (!storedOtp) {
-    throw BadRequest("OTP expired or not found");
+    throw BadRequest(
+      "OTP expired or not found"
+    );
   }
 
+  //
+  // INVALID OTP
+  //
   if (storedOtp !== otp) {
-    throw Unauthorized("Invalid OTP");
+    throw Unauthorized(
+      "Invalid OTP"
+    );
   }
 
-  // CHECK ADMIN FIRST
-  let admin = await repo.findAdminByMobile(mobile);
+  //
+  // ADMIN LOGIN
+  //
+  const admin =
+    await repo.findAdminByMobile(
+      mobile
+    );
 
   if (admin) {
-    if (!admin.isActive) throw Unauthorized("Admin disabled");
+
+    if (!admin.isActive) {
+      throw Unauthorized(
+        "Admin disabled"
+      );
+    }
 
     const token = jwt.sign(
       {
         id: admin.id,
-        role: "SUPER_ADMIN",
+        role: admin.role,
         type: "ADMIN",
+        level: 0,
       },
       process.env.JWT_SECRET,
-      { expiresIn: "7d" }
+      {
+        expiresIn: "7d",
+      }
     );
 
-    await redis.del(`otp:${mobile}`);
+    await redis.del(
+      `otp:${mobile}`
+    );
 
     return {
-      success: true,
       token,
+
       userType: "ADMIN",
-      admin,
+
+      user: admin,
     };
   }
 
-  // CHECK USER
-  let user = await repo.findUserByMobile(mobile);
+  //
+  // USER LOGIN
+  //
+  const user =
+    await repo.findUserByMobile(
+      mobile
+    );
 
   if (user) {
-    if (!user.isActive) throw Unauthorized("User disabled");
+
+    if (!user.isActive) {
+      throw Unauthorized(
+        "User disabled"
+      );
+    }
 
     const token = jwt.sign(
       {
         id: user.id,
+
         role: user.role,
+
         type: "USER",
-        geographyId: user.geographyId,
+
+        geographyId:
+          user.geographyId,
+
+        level:
+          getRoleLevel(
+            user.role
+          ),
       },
       process.env.JWT_SECRET,
-      { expiresIn: "7d" }
+      {
+        expiresIn: "7d",
+      }
     );
 
-    await redis.del(`otp:${mobile}`);
+    await redis.del(
+      `otp:${mobile}`
+    );
 
     return {
-      success: true,
       token,
+
       userType: "USER",
+
       user,
     };
   }
 
-  throw NotFound("User not found");
+  throw NotFound(
+    "User not found"
+  );
 };

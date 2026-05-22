@@ -1,121 +1,187 @@
 import prisma from "../../config/prisma.js";
 
-import * as repository from "./user.repository.js";
+import * as repo from "./user.repository.js";
 
-import { BadRequest, NotFound } from "../../utils/errors.js";
+import {
+  BadRequest,
+  NotFound,
+} from "../../utils/errors.js";
 
-export const createUser = async ({ body, currentUser }) => {
-  // MOBILE EXISTS
-  const existingUser = await repository.findUserByMobile(body.mobile);
+//
+// CREATE USER
+//
+export const createUser =
+  async ({
+    body,
+    creator,
+  }) => {
 
-  if (existingUser) {
-    throw BadRequest("Mobile already registered");
-  }
+    //
+    // MOBILE EXISTS
+    //
+    const existingMobile =
+      await repo.findUserByMobile(
+        body.mobile
+      );
 
-  // GEOGRAPHY EXISTS
-  const geography = await repository.findGeographyById(body.geographyId);
+    if (existingMobile) {
+      throw BadRequest(
+        "Mobile already exists"
+      );
+    }
 
-  if (!geography) {
-    throw NotFound("Geography not found");
-  }
+    //
+    // GEOGRAPHY EXISTS
+    //
+    const geography =
+      await prisma.geography.findUnique({
 
-  // CREATE USER
-  const user = await prisma.user.create({
-    data: {
-      // BASIC
-      name: body.name,
+        where: {
+          id: body.geographyId,
+        },
+      });
 
-      age: body.age,
+    if (!geography) {
+      throw NotFound(
+        "Geography not found"
+      );
+    }
 
-      gender: body.gender,
+    //
+    // CREATE USER
+    //
+    const user =
+      await repo.createUser({
 
-      dob: body.dob ? new Date(body.dob) : null,
+        data: {
 
-      mobile: body.mobile,
+          //
+          // BASIC
+          //
+          name:
+            body.name,
 
-      alternateMobile: body.alternateMobile,
+          age:
+            body.age,
 
-      whatsappPrimary: body.whatsappPrimary || false,
+          gender:
+            body.gender,
 
-      whatsappAlternate: body.whatsappAlternate || false,
+          dob:
+            body.dob
+              ? new Date(body.dob)
+              : null,
 
-      aadhaarNumber: body.aadhaarNumber,
+          mobile:
+            body.mobile,
 
-      photo: body.photo,
+          alternateMobile:
+            body.alternateMobile,
 
-      aadhaarDocument: body.aadhaarDocument,
+          whatsappPrimary:
+            body.whatsappPrimary || false,
 
-      // EDUCATION
-      educationLevel: body.educationLevel,
+          whatsappAlternate:
+            body.whatsappAlternate || false,
 
-      role: body.role,
+          //
+          // DOCUMENTS
+          //
+          aadhaarNumber:
+            body.aadhaarNumber,
 
-      // GEOGRAPHY
-      geographyId: body.geographyId,
+          voterIdNumber:
+            body.voterIdNumber,
 
-      // HIERARCHY
-      createdById: currentUser?.id || null,
+          photo:
+            body.photo,
 
-      // ADDRESS
-      address: body.address
-        ? {
-            create: {
-              addressLine1: body.address.addressLine1,
+          aadhaarDocument:
+            body.aadhaarDocument,
 
-              addressLine2: body.address.addressLine2,
+          voterIdDocument:
+            body.voterIdDocument,
 
-              wardNumber: body.address.wardNumber,
+          //
+          // EDUCATION
+          //
+          educationLevel:
+            body.educationLevel,
 
-              pincode: body.address.pincode,
+          //
+          // ROLE
+          //
+          role:
+            body.role,
 
-              state: body.address.state,
+          //
+          // GEOGRAPHY
+          //
+          geographyId:
+            body.geographyId,
 
-              district: body.address.district,
+          //
+          // HIERARCHY
+          //
+         createdById:
+  creator.type === "ADMIN"
+    ? null
+    : creator.id,
 
-              postOffice: body.address.postOffice,
+          //
+          // ADDRESS
+          //
+          address:
+            body.address
+              ? {
+                  create: {
 
-              policeStation: body.address.policeStation,
+                    addressLine1:
+                      body.address.addressLine1,
 
-              subDistrict: body.address.subDistrict,
+                    addressLine2:
+                      body.address.addressLine2,
 
-              villageTown: body.address.villageTown,
-            },
-          }
-        : undefined,
-    },
+                    wardNumber:
+                      body.address.wardNumber,
 
-    include: {
-      geography: true,
-      address: true,
-    },
-  });
+                    pincode:
+                      body.address.pincode,
 
-  return user;
-};
+                    state:
+                      body.address.state,
 
-export const getAllUsers = async ({ page, limit }) => {
-  const skip = (page - 1) * limit;
+                    district:
+                      body.address.district,
 
-  const [users, total] = await Promise.all([
-    repository.getAllUsers({
-      skip,
-      limit,
-    }),
+                    postOffice:
+                      body.address.postOffice,
 
-    repository.countUsers(),
-  ]);
+                    policeStation:
+                      body.address.policeStation,
 
-  return {
-    users,
+                    subDistrict:
+                      body.address.subDistrict,
 
-    pagination: {
-      total,
+                    villageTown:
+                      body.address.villageTown,
+                  },
+                }
+              : undefined,
+        },
 
-      page,
+        include: {
+          geography: true,
+          address: true,
+        },
+      });
 
-      limit,
-
-      totalPages: Math.ceil(total / limit),
-    },
+    return user;
   };
-};
+
+
+  export const getAllUsers =
+  async () => {
+
+    return repo.getAllUsers();
+  };

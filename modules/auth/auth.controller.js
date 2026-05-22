@@ -1,23 +1,53 @@
 import asyncHandler from "../../utils/asyncHandler.js";
 
-import * as service from "./auth.service.js";
+import {
+  successResponse,
+} from "../../utils/apiResponse.js";
 
-export const sendOtp = asyncHandler(
-  async (req, res) => {
-    const data = await service.sendOtp(
-      req.body
-    );
+import * as authService from "./auth.service.js";
 
-    return res.status(200).json(data);
-  }
-);
+//
+// SEND OTP
+//
+export const sendOtp =
+  asyncHandler(
+    async (
+      req,
+      res
+    ) => {
 
-export const verifyOtp = asyncHandler(
-  async (req, res) => {
-    const data = await service.verifyOtp(
-      req.body
-    );
+      const data =
+        await authService.sendOtp(
+          req.body
+        );
 
-    return res.status(200).json(data);
-  }
-);
+      return successResponse(
+        res,
+        data,
+        "OTP sent successfully"
+      );
+    }
+  );
+
+//
+// VERIFY OTP
+//
+export const verifyOtp =
+  asyncHandler(
+    async (
+      req,
+      res
+    ) => {
+
+      const data =
+        await authService.verifyOtp(
+          req.body
+        );
+
+      return successResponse(
+        res,
+        data,
+        "Login successful"
+      );
+    }
+  );

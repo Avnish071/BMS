@@ -4,126 +4,82 @@ import authMiddleware from "../../middlewares/auth.middleware.js";
 
 import allowRoles from "../../middlewares/rbac.middleware.js";
 
-import geoScopeMiddleware from "../../middlewares/geoScope.middleware.js";
-
 import {
-
   createGeography,
-
   getAllGeographies,
-
   getGeographyById,
-
   getChildGeographies,
-
-  getAccessibleGeographies,
-
   updateGeography,
-
   deleteGeography,
-
+  getAccessibleGeographies,
 } from "./geography.controller.js";
 
-const router =
-  express.Router();
+const router = express.Router();
 
 //
 // CREATE GEOGRAPHY
 //
 router.post(
-
   "/create",
-
   authMiddleware,
-
-  allowRoles(
-    "SUPER_ADMIN"
-  ),
-
-  geoScopeMiddleware,
-
+  allowRoles("SUPER_ADMIN"),
   createGeography
 );
 
 //
-// GET ACCESSIBLE GEOGRAPHIES
-// IMPORTANT FOR DROPDOWNS
+// GET ALL
 //
 router.get(
-
-  "/accessible",
-
+  "/all",
   authMiddleware,
-
-  getAccessibleGeographies
-);
-
-
-//
-// GET ALL GEOGRAPHIES
-//
-router.get(
-
-  "/getallgeographies",
-
-  authMiddleware,
-
   getAllGeographies
 );
 
 //
-// GET SINGLE GEOGRAPHY
+// ACCESSIBLE GEOGRAPHIES
 //
 router.get(
-
-  "/:id",
-
+  "/accessible",
   authMiddleware,
-
-  getGeographyById
+  getAccessibleGeographies
 );
 
 //
-// GET CHILD GEOGRAPHIES
+// GET CHILDREN
 //
 router.get(
-
   "/children/:id",
-
   authMiddleware,
-
   getChildGeographies
 );
 
 //
-// UPDATE GEOGRAPHY
+// GET SINGLE
+// KEEP LAST
+//
+router.get(
+  "/:id",
+  authMiddleware,
+  getGeographyById
+);
+
+//
+// UPDATE
 //
 router.put(
-
   "/update/:id",
-
   authMiddleware,
-
-  allowRoles(
-    "SUPER_ADMIN"
-  ),
-
+  allowRoles("SUPER_ADMIN"),
   updateGeography
 );
 
 //
-// DELETE GEOGRAPHY
+// DELETE
 //
 router.delete(
-
   "/delete/:id",
-
   authMiddleware,
-
-  allowRoles(
-    "SUPER_ADMIN"
-  ),
-
+  allowRoles("SUPER_ADMIN"),
   deleteGeography
 );
 

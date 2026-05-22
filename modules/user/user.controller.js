@@ -1,64 +1,33 @@
 import asyncHandler from "../../utils/asyncHandler.js";
 
+import { successResponse, createdResponse } from "../../utils/apiResponse.js";
+
 import * as userService from "./user.service.js";
 
-import {
-  createdResponse,
-  successResponse,
-} from "../../utils/apiResponse.js";
+//
+// CREATE USER
+//
+export const createUser = asyncHandler(async (req, res) => {
+  const data = await userService.createUser({
+    body: req.body,
 
-export const createUser =
-  asyncHandler(
-    async (
-      req,
-      res
-    ) => {
+    creator: req.user,
+  });
 
-      const data =
-        await userService.createUser({
+  return createdResponse(res, data, "User created successfully");
+});
 
-          body:
-            req.body,
+//
+// GET ALL USERS
+//
+export const getAllUsers = asyncHandler(async (req, res) => {
+  const data = await userService.getAllUsers();
 
-          currentUser:
-            req.user,
-        });
+  return successResponse(res, data, "Users fetched successfully");
+});
 
-      return createdResponse(
-        res,
-        data,
-        "User created successfully"
-      );
-    }
-  );
+export const getUserById = asyncHandler(async (req, res) => {
+  const data = await userService.getUserById(req.params.id);
 
-export const getAllUsers =
-  asyncHandler(
-    async (
-      req,
-      res
-    ) => {
-
-      const page =
-        Number(
-          req.query.page
-        ) || 1;
-
-      const limit =
-        Number(
-          req.query.limit
-        ) || 10;
-
-      const data =
-        await userService.getAllUsers({
-          page,
-          limit,
-        });
-
-      return successResponse(
-        res,
-        data,
-        "Users fetched successfully"
-      );
-    }
-  );
+  return successResponse(res, data, "User fetched successfully");
+});

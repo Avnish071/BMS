@@ -7,6 +7,12 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+//
+// ==============================
+// ENUMS
+// ==============================
+//
+
 enum Role {
   SUPER_ADMIN
 }
@@ -34,6 +40,7 @@ enum Gender {
 }
 
 enum EducationLevel {
+  NO_PRIOR_EDUCATION
   PRIMARY
   MIDDLE
   HIGH_SCHOOL
@@ -43,6 +50,12 @@ enum EducationLevel {
   OTHER
 }
 
+//
+// ==============================
+// GEOGRAPHY
+// ==============================
+//
+
 model Geography {
   id   String        @id @default(uuid())
   name String
@@ -50,8 +63,7 @@ model Geography {
 
   parentId String?
 
-  parent Geography? @relation("GeoHierarchy", fields: [parentId], references: [id])
-
+  parent   Geography?  @relation("GeoHierarchy", fields: [parentId], references: [id])
   children Geography[] @relation("GeoHierarchy")
 
   users User[]
@@ -60,69 +72,103 @@ model Geography {
   updatedAt DateTime @updatedAt
 }
 
+//
+// ==============================
+// ADMIN
+// ==============================
+//
+
 model Admin {
-  id String @id @default(uuid())
-
-  name String
-
-  mobile String @unique
-
-  role Role @default(SUPER_ADMIN)
-
+  id       String  @id @default(uuid())
+  name     String
+  mobile   String  @unique
+  role     Role    @default(SUPER_ADMIN)
   isActive Boolean @default(true)
 
   createdAt DateTime @default(now())
-
   updatedAt DateTime @updatedAt
 }
+
+//
+// ==============================
+// USER
+// ==============================
+//
 
 model User {
   id String @id @default(uuid())
 
-  name String
-
-  age Int
-
+  //
+  // BASIC DETAILS
+  //
+  name   String
+  age    Int
   gender Gender
-
-  dob DateTime?
+  dob    DateTime?
 
   mobile String @unique
 
   alternateMobile String?
 
-  whatsappPrimary Boolean @default(false)
-
+  whatsappPrimary   Boolean @default(false)
   whatsappAlternate Boolean @default(false)
 
-  aadhaarNumber String? @unique
-
-  photo String?
-
+  //
+  // DOCUMENTS
+  //
+  aadhaarNumber   String? @unique
+  voterIdNumber   String? @unique
+  photo           String?
   aadhaarDocument String?
+  voterIdDocument String?
 
+  //
+  // EDUCATION
+  //
   educationLevel EducationLevel?
 
+  //
+  // ROLE
+  //
   role UserRole
 
+  //
+  // GEOGRAPHY
+  //
   geographyId String
 
   geography Geography @relation(fields: [geographyId], references: [id])
 
+  //
+  // ADDRESS
+  //
   address UserAddress?
 
+  //
+  // USER HIERARCHY
+  //
   createdById String?
 
-  createdBy User? @relation("UserHierarchy", fields: [createdById], references: [id])
-
+  createdBy    User?  @relation("UserHierarchy", fields: [createdById], references: [id])
   createdUsers User[] @relation("UserHierarchy")
 
+  //
+  // STATUS
+  //
   isActive Boolean @default(true)
 
+  //
+  // TIMESTAMPS
+  //
   createdAt DateTime @default(now())
-
   updatedAt DateTime @updatedAt
 }
+
+//
+// ==============================
+// USER ADDRESS
+// ==============================
+//
 
 model UserAddress {
   id String @id @default(uuid())
@@ -131,27 +177,23 @@ model UserAddress {
 
   user User @relation(fields: [userId], references: [id])
 
-  addressLine1 String?
-
-  addressLine2 String?
-
-  wardNumber String?
-
-  pincode String?
-
-  state String?
-
-  district String?
-
-  postOffice String?
-
+  //
+  // ADDRESS DETAILS
+  //
+  addressLine1  String?
+  addressLine2  String?
+  wardNumber    String?
+  pincode       String?
+  state         String?
+  district      String?
+  postOffice    String?
   policeStation String?
+  subDistrict   String?
+  villageTown   String?
 
-  subDistrict String?
-
-  villageTown String?
-
+  //
+  // TIMESTAMPS
+  //
   createdAt DateTime @default(now())
-
   updatedAt DateTime @updatedAt
 }

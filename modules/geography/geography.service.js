@@ -1,222 +1,198 @@
 import prisma from "../../config/prisma.js";
-
 import * as repository from "./geography.repository.js";
 
 import {
-  NotFound,
   BadRequest,
+  NotFound,
 } from "../../utils/errors.js";
 
 //
-// CREATE GEOGRAPHY
+// CREATE
 //
-export const createGeography =
-  async ({
-    body,
-  }) => {
+export const createGeography = async (body) => {
 
-    const geography =
-      await prisma.geography.create({
-        data: {
+  const {
+    name,
+    type,
+    parentId,
+  } = body;
 
-          name:
-            body.name,
+  //
+  // VALIDATE PARENT
+  //
+  if (parentId) {
 
-          type:
-            body.type,
-
-          parentId:
-            body.parentGeographyId || null,
+    const parent =
+      await prisma.geography.findUnique({
+        where: {
+          id: parentId,
         },
       });
 
-    return geography;
-  };
+    if (!parent) {
+      throw BadRequest("Parent geography not found");
+    }
+  }
 
-//
-// GET ALL GEOGRAPHIES
-//
-export const getAllGeographies =
-  async ({
-    page,
-    limit,
-  }) => {
-
-    const skip =
-      (page - 1) * limit;
-
-    const [
-      geographies,
-      total,
-    ] =
-      await Promise.all([
-
-        repository.findManyGeographies({
-          skip,
-          limit,
-        }),
-
-        repository.countGeographies(),
-      ]);
-
-    return {
-
-      geographies,
-
-      pagination: {
-
-        total,
-
-        page,
-
-        limit,
-
-        totalPages:
-          Math.ceil(
-            total / limit
-          ),
+  const geography =
+    await prisma.geography.create({
+      data: {
+        name,
+        type,
+        parentId: parentId || null,
       },
-    };
-  };
+    });
+
+  return geography;
+};
 
 //
-// GET SINGLE GEOGRAPHY
+// GET ALL
 //
-export const getGeographyById =
-  async (id) => {
+export const getAllGeographies = async () => {
 
-    const geography =
-      await repository.findGeographyById(
-        id
-      );
-
-    if (!geography) {
-      throw NotFound(
-        "Geography not found"
-      );
-    }
-
-    return geography;
-  };
+  return prisma.geography.findMany({
+    include: {
+      parent: true,
+      children: true,
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+  });
+};
 
 //
-// GET CHILD GEOGRAPHIES
+// GET SINGLE
 //
-export const getChildGeographies =
-  async (id) => {
+export const getGeographyById = async (id) => {
 
-    return repository.findChildGeographies(
-      id
-    );
-  };
+  const geography =
+    await prisma.geography.findUnique({
+      where: {
+        id,
+      },
+      include: {
+        parent: true,
+        children: true,
+      },
+    });
+
+  if (!geography) {
+    throw NotFound("Geography not found");
+  }
+
+  return geography;
+};
 
 //
-// UPDATE GEOGRAPHY
+// GET CHILDREN
 //
-export const updateGeography =
+export const getChildGeographies = async (id) => {
+
+  return prisma.geography.findMany({
+    where: {
+      parentId: id,
+    },
+  });
+};
+
+//
+// ACCESSIBLE GEOGRAPHIES
+//
+export const getAccessibleGeographies =
   async ({
-    id,
-    body,
+    geographyId,
+    role,
   }) => {
 
-    const existing =
-      await repository.findGeographyById(
-        id
-      );
-
-    if (!existing) {
-      throw NotFound(
-        "Geography not found"
-      );
-    }
-
-    const updated =
-      await prisma.geography.update({
-        where: {
-          id,
-        },
-
-        data: {
-
-          name:
-            body.name,
-
-          updatedAt:
-            new Date(),
-        },
-      });
-
-    return updated;
+    return repository.findAccessibleGeographies({
+      geographyId,
+      role,
+    });
   };
-
 //
-// DELETE GEOGRAPHY
+// UPDATE
 //
-export const deleteGeography =
-  async (id) => {
+export const updateGeography = async ({
+  id,
+  body,
+}) => {
 
-    const existing =
-      await repository.findGeographyById(
-        id
-      );
-
-    if (!existing) {
-      throw NotFound(
-        "Geography not found"
-      );
-    }
-
-    //
-    // CHECK CHILDREN
-    //
-    const children =
-      await repository.findChildGeographies(
-        id
-      );
-
-    if (
-      children.length > 0
-    ) {
-      throw BadRequest(
-        "Cannot delete geography with child geographies"
-      );
-    }
-
-    //
-    // CHECK USERS
-    //
-    const users =
-      await prisma.user.count({
-        where: {
-          geographyId: id,
-        },
-      });
-
-    if (users > 0) {
-      throw BadRequest(
-        "Cannot delete geography with users"
-      );
-    }
-
-    await prisma.geography.delete({
+  const existing =
+    await prisma.geography.findUnique({
       where: {
         id,
       },
     });
 
-    return null;
-  };
-  //
-// GET ACCESSIBLE GEOGRAPHIES
+  if (!existing) {
+    throw NotFound("Geography not found");
+  }
+
+  return prisma.geography.update({
+    where: {
+      id,
+    },
+    data: {
+      name: body.name,
+    },
+  });
+};
+
 //
-export const getAccessibleGeographies =
-  async (admin) => {
+// DELETE
+//
+export const deleteGeography = async (id) => {
 
-    return repository.findAccessibleGeographies({
-      geographyId:
-        admin.geographyId,
-
-      role:
-        admin.role,
+  const existing =
+    await prisma.geography.findUnique({
+      where: {
+        id,
+      },
     });
-  };
+
+  if (!existing) {
+    throw NotFound("Geography not found");
+  }
+
+  //
+  // CHECK CHILDREN
+  //
+  const children =
+    await prisma.geography.findMany({
+      where: {
+        parentId: id,
+      },
+    });
+
+  if (children.length > 0) {
+    throw BadRequest(
+      "Cannot delete geography with child geographies"
+    );
+  }
+
+  //
+  // CHECK USERS
+  //
+  const users =
+    await prisma.user.count({
+      where: {
+        geographyId: id,
+      },
+    });
+
+  if (users > 0) {
+    throw BadRequest(
+      "Cannot delete geography with users"
+    );
+  }
+
+  await prisma.geography.delete({
+    where: {
+      id,
+    },
+  });
+
+  return true;
+};

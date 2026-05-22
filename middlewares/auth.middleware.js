@@ -10,9 +10,16 @@ const authMiddleware = async (req, res, next) => {
       throw Unauthorized("Unauthorized");
     }
 
-    const token = authHeader.split(" ")[1];
+ const token = authHeader.split(" ")[1];
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+if (!token) {
+  throw Unauthorized("Token missing");
+}
+
+const decoded = jwt.verify(
+  token,
+  process.env.JWT_SECRET
+);
 
     // ADMIN LOGIN
     if (decoded.type === "ADMIN") {

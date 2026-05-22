@@ -10,14 +10,14 @@ const userScopeMiddleware =
     res,
     next
   ) => {
+
     try {
 
       //
       // SUPER ADMIN BYPASS
       //
       if (
-        req.admin?.role ===
-        "SUPER_ADMIN"
+        req.user.role === "SUPER_ADMIN"
       ) {
         return next();
       }
@@ -26,6 +26,51 @@ const userScopeMiddleware =
         geographyId,
         role,
       } = req.body;
+
+      //
+      // ROLE CREATION CHECK
+      //
+      const allowedRoles =
+        userCreationRules[
+          req.user.role
+        ] || [];
+
+      console.log(
+        "REQ USER:",
+        req.user
+      );
+
+      console.log(
+        "ROLE FROM TOKEN:",
+        req.user.role
+      );
+
+      console.log(
+        "REQUESTED ROLE:",
+        JSON.stringify(role)
+      );
+
+      console.log(
+        "ALLOWED:",
+        JSON.stringify(allowedRoles)
+      );
+
+      console.log(
+        "INCLUDES:",
+        allowedRoles.includes(role)
+      );
+
+      //
+      // BLOCK INVALID ROLE CREATION
+      //
+      if (
+        !allowedRoles.includes(role)
+      ) {
+
+        throw Forbidden(
+          `You cannot create ${role}`
+        );
+      }
 
       //
       // FIND TARGET GEOGRAPHY
@@ -38,63 +83,70 @@ const userScopeMiddleware =
         });
 
       if (!currentGeo) {
+
         throw Forbidden(
           "Invalid geography"
         );
       }
 
       //
-      // CHECK USER ROLE CREATION
+      // HIERARCHY CHECK
       //
-      const allowedRoles =
-        userCreationRules[
-          req.user.role
-        ];
+      while (currentGeo) {
 
-      if (
-        !allowedRoles.includes(
-          role
-        )
-      ) {
-        throw Forbidden(
-          `You cannot create ${role}`
+        console.log(
+          "CURRENT GEO:",
+          currentGeo.name
         );
-      }
 
-      //
-      // CHECK GEOGRAPHY ACCESS
-      //
-      while (
-        currentGeo
-      ) {
+        console.log(
+          "CURRENT GEO ID:",
+          currentGeo.id
+        );
 
+        console.log(
+          "USER GEO ID:",
+          req.user.geographyId
+        );
+
+        //
+        // USER HAS ACCESS
+        //
         if (
           currentGeo.id ===
           req.user.geographyId
         ) {
+
           return next();
         }
 
-        if (
-          !currentGeo.parentId
-        ) {
+        //
+        // ROOT REACHED
+        //
+        if (!currentGeo.parentId) {
           break;
         }
 
+        //
+        // MOVE TO PARENT
+        //
         currentGeo =
           await prisma.geography.findUnique({
             where: {
-              id:
-                currentGeo.parentId,
+              id: currentGeo.parentId,
             },
           });
       }
 
+      //
+      // OUTSIDE REGION
+      //
       throw Forbidden(
-        "Access denied"
+        "You cannot create users outside your region"
       );
 
     } catch (err) {
+
       next(err);
     }
   };
