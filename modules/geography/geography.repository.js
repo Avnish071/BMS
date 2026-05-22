@@ -1,8 +1,7 @@
 import prisma from "../../config/prisma.js";
 
-//
 // GET ALL GEOGRAPHIES
-//
+
 export const findManyGeographies = async ({ skip, limit }) => {
   return prisma.geography.findMany({
     skip,
@@ -38,16 +37,12 @@ export const findManyGeographies = async ({ skip, limit }) => {
   });
 };
 
-//
 // TOTAL COUNT
-//
 export const countGeographies = async () => {
   return prisma.geography.count();
 };
 
-//
 // FIND BY ID
-//
 export const findGeographyById = async (id) => {
   return prisma.geography.findUnique({
     where: {
@@ -81,9 +76,7 @@ export const findGeographyById = async (id) => {
   });
 };
 
-//
 // FIND CHILD GEOGRAPHIES
-//
 export const findChildGeographies = async (parentId) => {
   return prisma.geography.findMany({
     where: {
@@ -110,9 +103,7 @@ export const findChildGeographies = async (parentId) => {
   });
 };
 
-//
 // FIND ROOT GEOGRAPHIES
-//
 export const findRootGeographies = async () => {
   return prisma.geography.findMany({
     where: {
@@ -131,19 +122,12 @@ export const findRootGeographies = async () => {
   });
 };
 
-//
 // GET ACCESSIBLE GEOGRAPHIES
-//
 export const findAccessibleGeographies = async ({ geographyId, role }) => {
-  //
-  // SUPER ADMIN
-  //
+  
   if (role === "SUPER_ADMIN") {
     return prisma.geography.findMany({
-      orderBy: {
-        createdAt: "desc",
-      },
-
+      orderBy: { createdAt: "desc" },
       select: {
         id: true,
         name: true,
@@ -153,9 +137,6 @@ export const findAccessibleGeographies = async ({ geographyId, role }) => {
     });
   }
 
-  //
-  // GET ALL
-  //
   const allGeographies = await prisma.geography.findMany({
     select: {
       id: true,
@@ -164,35 +145,27 @@ export const findAccessibleGeographies = async ({ geographyId, role }) => {
       parentId: true,
     },
   });
-  
-  //
-  // BFS TREE
-  //
-  const accessible = [];
 
-  const queue = [geographyId];
+  const result = [];
+  const visited = new Set();
+
+  const queue = allGeographies.filter((g) => g.parentId === geographyId);
 
   while (queue.length > 0) {
-    const currentId = queue.shift();
+    const node = queue.shift();
 
-    const currentGeo = allGeographies.find((geo) => geo.id === currentId);
+    if (visited.has(node.id)) continue;
+    visited.add(node.id);
 
-    if (currentGeo) {
-      accessible.push(currentGeo);
+    //
+    // ✅ ONLY SUBTREE (NO SELF, NO PARENT)
+    //
+    result.push(node);
 
-      const children = allGeographies.filter(
-        (geo) => geo.parentId === currentId,
-      );
+    const children = allGeographies.filter((g) => g.parentId === node.id);
 
-      children.forEach((child) => queue.push(child.id));
-    }
+    queue.push(...children);
   }
 
-  return accessible;
+  return result;
 };
-export const getAccessibleGeographies = async ({ geographyId, role }) => {
-    return repository.findAccessibleGeographies({
-      geographyId,
-      role,
-    });
-  };

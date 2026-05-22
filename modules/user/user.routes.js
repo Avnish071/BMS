@@ -2,33 +2,27 @@ import express from "express";
 
 import authMiddleware from "../../middlewares/auth.middleware.js";
 
-import {validate} from "../../middlewares/validate.middleware.js";
+import { validate } from "../../middlewares/validate.middleware.js";
 
 import userScopeMiddleware from "../../middlewares/userScope.midleware.js";
 
-import {
-  createUserSchema,
-} from "./user.schema.js";
+import { createUserSchema } from "./user.schema.js";
 
 import {
-
   createUser,
-
   getAllUsers,
-
   getUserById,
-
+  getUserByMobile,
+  searchUsersByMobile,
 } from "./user.controller.js";
 
-const router =
-  express.Router();
+const router = express.Router();
 
 //
 // CREATE USER
 //
 router.post(
-
-  "/user/create",
+  "/create",
 
   authMiddleware,
 
@@ -36,31 +30,36 @@ router.post(
 
   userScopeMiddleware,
 
-  createUser
+  createUser,
 );
 
 //
 // GET ALL USERS
 //
 router.get(
-
-  "/user/all",
+  "/all",
 
   authMiddleware,
 
-  getAllUsers
+  getAllUsers,
 );
 
 //
 // GET USER BY ID
 //
 router.get(
-
   "/:id",
 
   authMiddleware,
 
-  getUserById
+  getUserById,
 );
+router.get(
+  "/mobile/:mobile",
 
+  authMiddleware,
+
+  getUserByMobile,
+);
+router.get("/search", authMiddleware, searchUsersByMobile);
 export default router;

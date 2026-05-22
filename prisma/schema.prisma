@@ -57,19 +57,63 @@ enum EducationLevel {
 //
 
 model Geography {
-  id   String        @id @default(uuid())
+  id String @id @default(uuid())
+
+  //
+  // BASIC
+  //
   name String
+
   type GeographyType
 
+  code String? @unique
+
+  //
+  // LOCATION
+  //
+  state String?
+
+  district String?
+
+  subDistrict String?
+
+  villageTown String?
+
+  pincode String?
+
+  latitude Float?
+
+  longitude Float?
+
+  //
+  // HIERARCHY
+  //
   parentId String?
 
-  parent   Geography?  @relation("GeoHierarchy", fields: [parentId], references: [id])
+  parent Geography? @relation("GeoHierarchy", fields: [parentId], references: [id])
+
   children Geography[] @relation("GeoHierarchy")
 
+  //
+  // USERS
+  //
   users User[]
 
+  //
+  // TIMESTAMPS
+  //
   createdAt DateTime @default(now())
+
   updatedAt DateTime @updatedAt
+
+  //
+  // UNIQUE CONSTRAINTS
+  //
+
+  // Prevent same geography name under same parent
+  @@unique([name, type, parentId])
+  // Faster queries
+  @@index([parentId])
 }
 
 //

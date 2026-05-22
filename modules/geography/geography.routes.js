@@ -4,6 +4,11 @@ import authMiddleware from "../../middlewares/auth.middleware.js";
 
 import allowRoles from "../../middlewares/rbac.middleware.js";
 
+import {validate} from "../../middlewares/validate.middleware.js";
+import {
+  createGeographySchema,
+} from "./geography.schema.js";
+
 import {
   createGeography,
   getAllGeographies,
@@ -23,6 +28,7 @@ router.post(
   "/create",
   authMiddleware,
   allowRoles("SUPER_ADMIN"),
+  validate(createGeographySchema),
   createGeography
 );
 
@@ -52,6 +58,8 @@ router.get(
   authMiddleware,
   getChildGeographies
 );
+
+
 
 //
 // GET SINGLE

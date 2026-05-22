@@ -2,186 +2,219 @@ import prisma from "../../config/prisma.js";
 
 import * as repo from "./user.repository.js";
 
-import {
-  BadRequest,
-  NotFound,
-} from "../../utils/errors.js";
+import { BadRequest, NotFound } from "../../utils/errors.js";
+import { roleGeoMap } from "../../utils/roleGeoMap.js";
+import { userCreationRules } from "../../utils/userCreationRules.js";
 
 //
 // CREATE USER
 //
-export const createUser =
-  async ({
-    body,
-    creator,
-  }) => {
+const isWithinGeoScope = async (creatorGeoId, targetGeoId) => {
+  const allGeo = await prisma.geography.findMany({
+    select: { id: true, parentId: true },
+  });
 
-    //
-    // MOBILE EXISTS
-    //
-    const existingMobile =
-      await repo.findUserByMobile(
-        body.mobile
-      );
+  const queue = [creatorGeoId];
 
-    if (existingMobile) {
+  while (queue.length) {
+    const current = queue.shift();
+
+    if (current === targetGeoId) return true;
+
+    const children = allGeo.filter((g) => g.parentId === current);
+
+    for (const child of children) {
+      queue.push(child.id);
+    }
+  }
+
+  return false;
+};
+
+export const createUser = async ({ body, creator }) => {
+  //
+  // 1. MOBILE CHECK
+  //
+  const existingMobile = await prisma.user.findUnique({
+    where: { mobile: body.mobile },
+  });
+
+  if (existingMobile) {
+    throw BadRequest("Mobile already exists");
+  }
+
+  //
+  // 2. GEOGRAPHY CHECK
+  //
+  const geography = await prisma.geography.findUnique({
+    where: { id: body.geographyId },
+  });
+
+  if (!geography) {
+    throw NotFound("Geography not found");
+  }
+
+  //
+  // 3. ROLE PERMISSION CHECK
+  //
+  const allowedRoles = userCreationRules[creator.role];
+
+  if (!allowedRoles?.includes(body.role)) {
+    throw BadRequest(`You cannot create ${body.role}`);
+  }
+
+  //
+  // 4. ROLE → GEOGRAPHY TYPE CHECK
+  //
+  const expectedGeoType = roleGeoMap[body.role];
+
+  if (geography.type !== expectedGeoType) {
+    throw BadRequest(
+      `${body.role} must be created only in ${expectedGeoType} geography`,
+    );
+  }
+
+  //
+  // 5. GEO SCOPE CHECK (🔥 MAIN FIX)
+  // SUPER_ADMIN bypass allowed
+  //
+  if (creator.role !== "SUPER_ADMIN") {
+    const allowed = await isWithinGeoScope(
+      creator.geographyId,
+      body.geographyId,
+    );
+
+    if (!allowed) {
       throw BadRequest(
-        "Mobile already exists"
+        "You can only create users inside your own geography region",
       );
+    }
+  }
+
+  //
+  // 6. CREATE USER
+  //
+  return prisma.user.create({
+    data: {
+      name: body.name,
+      age: body.age,
+      gender: body.gender,
+      dob: body.dob ? new Date(body.dob) : null,
+
+      mobile: body.mobile,
+      alternateMobile: body.alternateMobile,
+
+      whatsappPrimary: body.whatsappPrimary || false,
+      whatsappAlternate: body.whatsappAlternate || false,
+
+      aadhaarNumber: body.aadhaarNumber,
+      voterIdNumber: body.voterIdNumber,
+
+      photo: body.photo,
+      aadhaarDocument: body.aadhaarDocument,
+      voterIdDocument: body.voterIdDocument,
+
+      educationLevel: body.educationLevel,
+      role: body.role,
+      geographyId: body.geographyId,
+
+      createdById: creator.role === "SUPER_ADMIN" ? null : creator.id,
+
+      address: body.address ? { create: body.address } : undefined,
+    },
+
+    include: {
+      geography: true,
+      address: true,
+    },
+  });
+};
+
+export const getAllUsers = async () => {
+  return repo.getAllUsers();
+};
+
+//
+// GET USER BY MOBILE
+//
+export const getUserByMobile = async (mobile) => {
+  const user = await repo.findUserByMobileWithDetails(mobile);
+
+  if (!user) {
+    throw NotFound("User not found");
+  }
+
+  return user;
+};
+
+export const searchUsersByMobile = async (mobile) => {
+  const users = await repo.findUsersByMobile(mobile);
+
+  return users;
+};
+
+export const getAccessibleGeographies = async ({ user }) => {
+  const allGeographies = await repo.findAllGeographies();
+
+  const allowedTypes = geoAccessRules[user.role] || [];
+
+  //
+  // SUPER ADMIN → full access
+  //
+  if (user.role === "SUPER_ADMIN") {
+    return allGeographies;
+  }
+
+  return buildAccessibleTree({
+    allGeographies,
+    startGeoId: user.geographyId,
+    allowedTypes,
+  });
+};
+
+//
+// BFS + FILTER LOGIC
+//
+const buildAccessibleTree = ({
+  allGeographies,
+  startGeoId,
+  allowedTypes,
+}) => {
+  const result = [];
+  const visited = new Set();
+  const queue = [];
+
+  //
+  // start from children ONLY
+  //
+  const startChildren = allGeographies.filter(
+    (g) => g.parentId === startGeoId
+  );
+
+  queue.push(...startChildren);
+
+  while (queue.length) {
+    const current = queue.shift();
+
+    if (visited.has(current.id)) continue;
+    visited.add(current.id);
+
+    //
+    // only include allowed types
+    //
+    if (allowedTypes.includes(current.type)) {
+      result.push(current);
     }
 
     //
-    // GEOGRAPHY EXISTS
+    // push children
     //
-    const geography =
-      await prisma.geography.findUnique({
+    const children = allGeographies.filter(
+      (g) => g.parentId === current.id
+    );
 
-        where: {
-          id: body.geographyId,
-        },
-      });
+    queue.push(...children);
+  }
 
-    if (!geography) {
-      throw NotFound(
-        "Geography not found"
-      );
-    }
-
-    //
-    // CREATE USER
-    //
-    const user =
-      await repo.createUser({
-
-        data: {
-
-          //
-          // BASIC
-          //
-          name:
-            body.name,
-
-          age:
-            body.age,
-
-          gender:
-            body.gender,
-
-          dob:
-            body.dob
-              ? new Date(body.dob)
-              : null,
-
-          mobile:
-            body.mobile,
-
-          alternateMobile:
-            body.alternateMobile,
-
-          whatsappPrimary:
-            body.whatsappPrimary || false,
-
-          whatsappAlternate:
-            body.whatsappAlternate || false,
-
-          //
-          // DOCUMENTS
-          //
-          aadhaarNumber:
-            body.aadhaarNumber,
-
-          voterIdNumber:
-            body.voterIdNumber,
-
-          photo:
-            body.photo,
-
-          aadhaarDocument:
-            body.aadhaarDocument,
-
-          voterIdDocument:
-            body.voterIdDocument,
-
-          //
-          // EDUCATION
-          //
-          educationLevel:
-            body.educationLevel,
-
-          //
-          // ROLE
-          //
-          role:
-            body.role,
-
-          //
-          // GEOGRAPHY
-          //
-          geographyId:
-            body.geographyId,
-
-          //
-          // HIERARCHY
-          //
-         createdById:
-  creator.type === "ADMIN"
-    ? null
-    : creator.id,
-
-          //
-          // ADDRESS
-          //
-          address:
-            body.address
-              ? {
-                  create: {
-
-                    addressLine1:
-                      body.address.addressLine1,
-
-                    addressLine2:
-                      body.address.addressLine2,
-
-                    wardNumber:
-                      body.address.wardNumber,
-
-                    pincode:
-                      body.address.pincode,
-
-                    state:
-                      body.address.state,
-
-                    district:
-                      body.address.district,
-
-                    postOffice:
-                      body.address.postOffice,
-
-                    policeStation:
-                      body.address.policeStation,
-
-                    subDistrict:
-                      body.address.subDistrict,
-
-                    villageTown:
-                      body.address.villageTown,
-                  },
-                }
-              : undefined,
-        },
-
-        include: {
-          geography: true,
-          address: true,
-        },
-      });
-
-    return user;
-  };
-
-
-  export const getAllUsers =
-  async () => {
-
-    return repo.getAllUsers();
-  };
+  return result;
+};

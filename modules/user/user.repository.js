@@ -59,3 +59,40 @@ export const getAllUsers =
       },
     });
   };
+
+  //
+// FIND USER BY MOBILE WITH DETAILS
+//
+export const findUserByMobileWithDetails =
+  (mobile) => {
+
+    return prisma.user.findUnique({
+
+      where: {
+        mobile,
+      },
+
+      include: {
+        geography: true,
+        address: true,
+      },
+    });
+  };
+
+  export const findUsersByMobile = (mobile) => {
+  return prisma.user.findMany({
+    where: {
+      mobile: {
+        startsWith: mobile,
+      },
+    },
+    include: {
+      geography: true,
+      address: true,
+    },
+    take: 10,
+    orderBy: {
+      createdAt: "desc",
+    },
+  });
+};

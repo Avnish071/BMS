@@ -9,42 +9,153 @@ import {
 //
 // CREATE
 //
-export const createGeography = async (body) => {
 
-  const {
-    name,
-    type,
-    parentId,
-  } = body;
 
-  //
-  // VALIDATE PARENT
-  //
-  if (parentId) {
+import {
+  geographyHierarchyRules,
+} from "../../utils/geographyHierarchyRules.js";
 
-    const parent =
-      await prisma.geography.findUnique({
-        where: {
-          id: parentId,
+//
+// CREATE GEOGRAPHY
+//
+export const createGeography =
+  async (body) => {
+
+    const {
+      name,
+      type,
+      code,
+      parentId,
+
+      //
+      // ONLY FOR ROOT
+      //
+      state,
+      district,
+      subDistrict,
+      villageTown,
+      pincode,
+      latitude,
+      longitude,
+    } = body;
+
+    //
+    // EXPECTED PARENT
+    //
+    const expectedParent =
+      geographyHierarchyRules[type];
+
+    //
+    // ROOT VALIDATION
+    //
+    if (
+      expectedParent === null &&
+      parentId
+    ) {
+      throw BadRequest(
+        `${type} cannot have parent`
+      );
+    }
+
+    //
+    // NON ROOT VALIDATION
+    //
+    let parent = null;
+
+    if (expectedParent !== null) {
+
+      if (!parentId) {
+
+        throw BadRequest(
+          `${type} requires parent geography`
+        );
+      }
+
+      parent =
+        await prisma.geography.findUnique({
+
+          where: {
+            id: parentId,
+          },
+        });
+
+      if (!parent) {
+
+        throw BadRequest(
+          "Parent geography not found"
+        );
+      }
+
+      //
+      // TYPE VALIDATION
+      //
+      if (
+        parent.type !== expectedParent
+      ) {
+
+        throw BadRequest(
+          `${type} must be under ${expectedParent}`
+        );
+      }
+    }
+
+    //
+    // CREATE
+    //
+    const geography =
+      await prisma.geography.create({
+
+        data: {
+
+          name,
+          type,
+          code,
+
+          parentId:
+            parentId || null,
+
+          //
+          // ROOT LOCATION
+          //
+          state:
+            parent
+              ? parent.state
+              : state,
+
+          district:
+            parent
+              ? parent.district
+              : district,
+
+          subDistrict:
+            parent
+              ? parent.subDistrict
+              : subDistrict,
+
+          villageTown:
+            parent
+              ? parent.villageTown
+              : villageTown,
+
+          pincode:
+            parent
+              ? parent.pincode
+              : pincode,
+
+          latitude:
+            parent
+              ? parent.latitude
+              : latitude,
+
+          longitude:
+            parent
+              ? parent.longitude
+              : longitude,
         },
       });
 
-    if (!parent) {
-      throw BadRequest("Parent geography not found");
-    }
-  }
-
-  const geography =
-    await prisma.geography.create({
-      data: {
-        name,
-        type,
-        parentId: parentId || null,
-      },
-    });
-
-  return geography;
-};
+    return geography;
+  };
 
 //
 // GET ALL

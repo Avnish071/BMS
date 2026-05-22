@@ -18,7 +18,7 @@ app.get("/", (req, res) => {
 
 
 app.use('/auth',authRoutes)
-app.use('/api/auth',userRoutes)
+app.use('/api/auth/user',userRoutes)
 app.use(
   "/api/auth/geography",
   geographyRoutes
