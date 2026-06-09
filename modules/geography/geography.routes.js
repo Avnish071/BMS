@@ -17,13 +17,12 @@ import {
   updateGeography,
   deleteGeography,
   getAccessibleGeographies,
+  getMyGeographyTree,
 } from "./geography.controller.js";
 
 const router = express.Router();
 
-//
 // CREATE GEOGRAPHY
-//
 router.post(
   "/create",
   authMiddleware,
@@ -32,48 +31,49 @@ router.post(
   createGeography
 );
 
-//
 // GET ALL
-//
 router.get(
   "/all",
   authMiddleware,
   getAllGeographies
 );
 
-//
 // ACCESSIBLE GEOGRAPHIES
-//
 router.get(
   "/accessible",
   authMiddleware,
   getAccessibleGeographies
 );
 
-//
+
 // GET CHILDREN
-//
 router.get(
   "/children/:id",
   authMiddleware,
   getChildGeographies
 );
 
+// GET FULL TREE
+router.get(
+
+  "/my-tree",
+
+  authMiddleware,
+
+  getMyGeographyTree
+);
 
 
-//
 // GET SINGLE
-// KEEP LAST
-//
+
 router.get(
   "/:id",
   authMiddleware,
   getGeographyById
 );
 
-//
 // UPDATE
-//
+
 router.put(
   "/update/:id",
   authMiddleware,
@@ -81,9 +81,9 @@ router.put(
   updateGeography
 );
 
-//
+
 // DELETE
-//
+
 router.delete(
   "/delete/:id",
   authMiddleware,

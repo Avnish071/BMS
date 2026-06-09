@@ -28,7 +28,6 @@ export default (err, req, res, next) => {
     message = "Token expired";
   }
 
-
   return res.status(statusCode).json({
     success: false,
     message,

@@ -14,6 +14,8 @@ import {
   getUserById,
   getUserByMobile,
   searchUsersByMobile,
+  getMyUsers,
+  getHierarchyUsers,
 } from "./user.controller.js";
 
 const router = express.Router();
@@ -44,6 +46,23 @@ router.get(
   getAllUsers,
 );
 
+router.get(
+
+  "/my-users",
+
+  authMiddleware,
+
+  getMyUsers
+);
+
+router.get(
+
+  "/hierarchy-users",
+
+  authMiddleware,
+
+  getHierarchyUsers
+);
 //
 // GET USER BY ID
 //

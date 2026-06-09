@@ -13,9 +13,7 @@ const userScopeMiddleware =
 
     try {
 
-      //
       // SUPER ADMIN BYPASS
-      //
       if (
         req.user.role === "SUPER_ADMIN"
       ) {
@@ -27,9 +25,7 @@ const userScopeMiddleware =
         role,
       } = req.body;
 
-      //
       // ROLE CREATION CHECK
-      //
       const allowedRoles =
         userCreationRules[
           req.user.role
@@ -60,9 +56,7 @@ const userScopeMiddleware =
         allowedRoles.includes(role)
       );
 
-      //
       // BLOCK INVALID ROLE CREATION
-      //
       if (
         !allowedRoles.includes(role)
       ) {
@@ -72,9 +66,7 @@ const userScopeMiddleware =
         );
       }
 
-      //
       // FIND TARGET GEOGRAPHY
-      //
       let currentGeo =
         await prisma.geography.findUnique({
           where: {
@@ -89,9 +81,7 @@ const userScopeMiddleware =
         );
       }
 
-      //
       // HIERARCHY CHECK
-      //
       while (currentGeo) {
 
         console.log(
@@ -109,9 +99,7 @@ const userScopeMiddleware =
           req.user.geographyId
         );
 
-        //
         // USER HAS ACCESS
-        //
         if (
           currentGeo.id ===
           req.user.geographyId
@@ -120,9 +108,7 @@ const userScopeMiddleware =
           return next();
         }
 
-        //
         // ROOT REACHED
-        //
         if (!currentGeo.parentId) {
           break;
         }

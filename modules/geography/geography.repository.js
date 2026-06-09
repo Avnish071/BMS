@@ -1,133 +1,160 @@
 import prisma from "../../config/prisma.js";
 
 // GET ALL GEOGRAPHIES
-
-export const findManyGeographies = async ({ skip, limit }) => {
-  return prisma.geography.findMany({
+export const findManyGeographies =
+  async ({
     skip,
+    limit,
+  }) => {
 
-    take: limit,
+    return prisma.geography.findMany({
 
-    orderBy: {
-      createdAt: "desc",
-    },
+      skip,
 
-    include: {
-      //
-      // PARENT
-      //
-      parent: {
-        select: {
-          id: true,
-          name: true,
-          type: true,
-        },
+      take: limit,
+
+      orderBy: {
+        createdAt: "desc",
       },
 
-      //
-      // CHILD COUNT
-      //
-      _count: {
-        select: {
-          children: true,
-          users: true,
+      include: {
+
+        // PARENT
+        parent: {
+          select: {
+            id: true,
+            name: true,
+            type: true,
+          },
+        },
+        // COUNTS
+        _count: {
+          select: {
+            children: true,
+            users: true,
+          },
         },
       },
-    },
-  });
-};
+    });
+  };
+
 
 // TOTAL COUNT
-export const countGeographies = async () => {
-  return prisma.geography.count();
-};
+export const countGeographies =
+  async () => {
+
+    return prisma.geography.count();
+  };
 
 // FIND BY ID
-export const findGeographyById = async (id) => {
-  return prisma.geography.findUnique({
-    where: {
-      id,
-    },
+export const findGeographyById =
+  async (id) => {
 
-    include: {
-      parent: {
-        select: {
-          id: true,
-          name: true,
-          type: true,
-        },
+    return prisma.geography.findUnique({
+
+      where: {
+        id,
       },
 
-      children: {
-        select: {
-          id: true,
-          name: true,
-          type: true,
+      include: {
+
+        parent: {
+          select: {
+            id: true,
+            name: true,
+            type: true,
+          },
+        },
+
+        children: {
+          select: {
+            id: true,
+            name: true,
+            type: true,
+          },
+        },
+
+        _count: {
+          select: {
+            children: true,
+            users: true,
+          },
         },
       },
+    });
+  };
 
-      _count: {
-        select: {
-          children: true,
-          users: true,
-        },
+// FIND TREE NODE
+export const findTreeNodeById =
+  async (id) => {
+
+    return prisma.geography.findUnique({
+
+      where: {
+        id,
       },
-    },
-  });
-};
 
-// FIND CHILD GEOGRAPHIES
-export const findChildGeographies = async (parentId) => {
-  return prisma.geography.findMany({
-    where: {
-      parentId,
-    },
-
-    orderBy: {
-      createdAt: "desc",
-    },
-
-    select: {
-      id: true,
-      name: true,
-      type: true,
-      parentId: true,
-
-      _count: {
-        select: {
-          children: true,
-          users: true,
-        },
+      select: {
+        id: true,
+        name: true,
+        type: true,
+        code: true,
+        state: true,
+        district: true,
+        subDistrict: true,
+        villageTown: true,
+        pincode: true,
+        latitude: true,
+        longitude: true,
+        parentId: true,
       },
-    },
-  });
-};
+    });
+  };
 
-// FIND ROOT GEOGRAPHIES
-export const findRootGeographies = async () => {
-  return prisma.geography.findMany({
-    where: {
-      parentId: null,
-    },
+// FIND CHILDREN
+export const findChildrenByParentId =
+  async (parentId) => {
 
-    orderBy: {
-      createdAt: "desc",
-    },
-
-    select: {
-      id: true,
-      name: true,
-      type: true,
-    },
-  });
-};
-
-// GET ACCESSIBLE GEOGRAPHIES
-export const findAccessibleGeographies = async ({ geographyId, role }) => {
-  
-  if (role === "SUPER_ADMIN") {
     return prisma.geography.findMany({
-      orderBy: { createdAt: "desc" },
+
+      where: {
+        parentId,
+      },
+
+      select: {
+        id: true,
+      },
+    });
+  };
+
+// FIND ROOTS
+export const findRootGeographies =
+  async () => {
+
+    return prisma.geography.findMany({
+
+      where: {
+        parentId: null,
+      },
+
+      orderBy: {
+        createdAt: "desc",
+      },
+
+      select: {
+        id: true,
+        name: true,
+        type: true,
+      },
+    });
+  };
+
+// FIND ALL
+export const findAllGeographies =
+  async () => {
+
+    return prisma.geography.findMany({
+
       select: {
         id: true,
         name: true,
@@ -135,37 +162,70 @@ export const findAccessibleGeographies = async ({ geographyId, role }) => {
         parentId: true,
       },
     });
-  }
+  };
 
-  const allGeographies = await prisma.geography.findMany({
-    select: {
-      id: true,
-      name: true,
-      type: true,
-      parentId: true,
-    },
-  });
-
-  const result = [];
-  const visited = new Set();
-
-  const queue = allGeographies.filter((g) => g.parentId === geographyId);
-
-  while (queue.length > 0) {
-    const node = queue.shift();
-
-    if (visited.has(node.id)) continue;
-    visited.add(node.id);
+// ACCESSIBLE GEOGRAPHIES
+export const findAccessibleGeographies =
+  async ({
+    geographyId,
+    role,
+  }) => {
 
     //
-    // ✅ ONLY SUBTREE (NO SELF, NO PARENT)
+    // SUPER ADMIN
     //
-    result.push(node);
+    if (role === "SUPER_ADMIN") {
 
-    const children = allGeographies.filter((g) => g.parentId === node.id);
+      return findAllGeographies();
+    }
 
-    queue.push(...children);
-  }
+    //
+    // ALL GEOGRAPHIES
+    //
+    const allGeographies =
+      await findAllGeographies();
 
-  return result;
-};
+    //
+    // MAP FOR O(1)
+    //
+    const childMap =
+      new Map();
+
+    for (const geo of allGeographies) {
+
+      if (!childMap.has(geo.parentId)) {
+
+        childMap.set(
+          geo.parentId,
+          []
+        );
+      }
+
+      childMap
+        .get(geo.parentId)
+        .push(geo);
+    }
+
+    //
+    // BFS
+    //
+    const result = [];
+
+    const queue =
+      childMap.get(geographyId) || [];
+
+    while (queue.length > 0) {
+
+      const node =
+        queue.shift();
+
+      result.push(node);
+
+      const children =
+        childMap.get(node.id) || [];
+
+      queue.push(...children);
+    }
+
+    return result;
+  };

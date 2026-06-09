@@ -2,6 +2,8 @@ const codePrefixes = {
 
   LOK_SABHA: "LS",
 
+  DISTRICT : "DS",
+
   VIDHAN_SABHA: "VS",
 
   BLOCK: "BLK",

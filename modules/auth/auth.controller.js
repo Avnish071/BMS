@@ -6,9 +6,7 @@ import {
 
 import * as authService from "./auth.service.js";
 
-//
 // SEND OTP
-//
 export const sendOtp =
   asyncHandler(
     async (
@@ -29,9 +27,7 @@ export const sendOtp =
     }
   );
 
-//
 // VERIFY OTP
-//
 export const verifyOtp =
   asyncHandler(
     async (

@@ -3,9 +3,7 @@ import { z } from "zod";
 export const createUserSchema =
   z.object({
 
-    //
     // REQUIRED
-    //
     name:
       z.string().min(2),
 
@@ -34,9 +32,7 @@ export const createUserSchema =
     geographyId:
       z.string(),
 
-    //
     // OPTIONAL
-    //
     dob:
       z.string().optional(),
 

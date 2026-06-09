@@ -26,7 +26,9 @@ enum UserRole {
 }
 
 enum GeographyType {
+  STATE
   LOK_SABHA
+  DISTRICT
   VIDHAN_SABHA
   BLOCK
   PANCHAYAT
@@ -48,6 +50,15 @@ enum EducationLevel {
   GRADUATE
   POST_GRADUATE
   OTHER
+}
+
+enum ActivityType {
+  CREATE
+  UPDATE
+  DELETE
+  LOGIN
+  LOGOUT
+  VIEW
 }
 
 //
@@ -201,6 +212,8 @@ model User {
   //
   isActive Boolean @default(true)
 
+  activityLogs ActivityLog[]
+
   //
   // TIMESTAMPS
   //
@@ -240,4 +253,47 @@ model UserAddress {
   //
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model ActivityLog {
+  id String @id @default(uuid())
+
+  //
+  // WHO DID ACTION
+  //
+  performedById String?
+
+  performedBy User? @relation(fields: [performedById], references: [id])
+
+  //
+  // ACTION
+  //
+  action ActivityType
+
+  //
+  // ENTITY
+  //
+  entity String
+
+  entityId String?
+
+  //
+  // DESCRIPTION
+  //
+  description String?
+
+  //
+  // EXTRA DATA
+  //
+  metadata Json?
+
+  //
+  // IP
+  //
+  ipAddress String?
+
+  //
+  // TIMESTAMP
+  //
+  createdAt DateTime @default(now())
 }

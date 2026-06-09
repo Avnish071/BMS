@@ -1,85 +1,74 @@
 import prisma from "../../config/prisma.js";
 
-//
 // FIND USER BY MOBILE
-//
-export const findUserByMobile =
-  (mobile) => {
-
-    return prisma.user.findUnique({
-      where: {
-        mobile,
-      },
-    });
-  };
-
-//
+export const findUserByMobile = (mobile) => {
+  return prisma.user.findUnique({
+    where: {
+      mobile,
+    },
+  });
+};
 // CREATE USER
-//
-export const createUser =
-  (data) => {
-
-    return prisma.user.create(data);
-  };
-
-//
+export const createUser = (data) => {
+  return prisma.user.create(data);
+};
 // FIND USER BY ID
-//
-export const findUserById =
-  (id) => {
+export const findUserById = (id) => {
+  return prisma.user.findUnique({
+    where: {
+      id,
+    },
 
-    return prisma.user.findUnique({
-
-      where: {
-        id,
-      },
-
-      include: {
-        geography: true,
-        address: true,
-      },
-    });
-  };
-
-//
+    include: {
+      geography: true,
+      address: true,
+    },
+  });
+};
 // GET ALL USERS
-//
-export const getAllUsers =
-  () => {
+export const getAllUsers = () => {
+  return prisma.user.findMany({
+    include: {
+      geography: true,
+      address: true,
+    },
 
-    return prisma.user.findMany({
+    orderBy: {
+      createdAt: "desc",
+    },
+  });
+};
+// GET USERS BY CREATOR
+export const getUsersByCreator = (creatorId) => {
+  return prisma.user.findMany({
+    where: {
+      createdById: creatorId,
+    },
 
-      include: {
-        geography: true,
-        address: true,
-      },
+    include: {
+      geography: true,
+      address: true,
+    },
 
-      orderBy: {
-        createdAt: "desc",
-      },
-    });
-  };
-
-  //
+    orderBy: {
+      createdAt: "desc",
+    },
+  });
+};
 // FIND USER BY MOBILE WITH DETAILS
-//
-export const findUserByMobileWithDetails =
-  (mobile) => {
+export const findUserByMobileWithDetails = (mobile) => {
+  return prisma.user.findUnique({
+    where: {
+      mobile,
+    },
 
-    return prisma.user.findUnique({
-
-      where: {
-        mobile,
-      },
-
-      include: {
-        geography: true,
-        address: true,
-      },
-    });
-  };
-
-  export const findUsersByMobile = (mobile) => {
+    include: {
+      geography: true,
+      address: true,
+    },
+  });
+};
+export const findUsersByMobile = (mobile) => {
   return prisma.user.findMany({
     where: {
       mobile: {
@@ -96,3 +85,47 @@ export const findUserByMobileWithDetails =
     },
   });
 };
+
+
+export const findUsersByGeographyIds =
+  async (geographyIds) => {
+
+    return prisma.user.findMany({
+
+      where: {
+
+        geographyId: {
+          in: geographyIds,
+        },
+      },
+
+      include: {
+
+        geography: true,
+
+        address: true,
+      },
+
+      orderBy: {
+
+        createdAt: "desc",
+      },
+    });
+  };
+
+//
+// GET ALL GEOGRAPHIES
+//
+export const findAllGeographies =
+  async () => {
+
+    return prisma.geography.findMany({
+
+      select: {
+
+        id: true,
+
+        parentId: true,
+      },
+    });
+  };

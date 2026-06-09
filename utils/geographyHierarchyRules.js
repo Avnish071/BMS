@@ -3,12 +3,22 @@ export const geographyHierarchyRules = {
   //
   // ROOT
   //
-  LOK_SABHA: null,
+  STATE: null,
+
+  //
+  // UNDER STATE
+  //
+  LOK_SABHA: "STATE",
 
   //
   // UNDER LOK SABHA
   //
-  VIDHAN_SABHA: "LOK_SABHA",
+  DISTRICT: "LOK_SABHA",
+
+  //
+  // UNDER DISTRICT
+  //
+  VIDHAN_SABHA: "DISTRICT",
 
   //
   // UNDER VIDHAN SABHA

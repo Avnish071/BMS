@@ -1,8 +1,6 @@
 import prisma from "../../config/prisma.js";
 
-//
 // FIND ADMIN
-//
 export const findAdminByMobile =
   async (mobile) => {
 
@@ -13,9 +11,7 @@ export const findAdminByMobile =
     });
   };
 
-//
 // FIND USER
-//
 export const findUserByMobile =
   async (mobile) => {
 

@@ -19,6 +19,12 @@ export const createGeographySchema =
         GeographyType
       ),
 
+      //
+      // OPTIONAL UNIQUE CODE
+      //
+      code: z
+        .string()
+        .optional(),
 
       //
       // HIERARCHY
@@ -76,26 +82,26 @@ export const createGeographySchema =
       (data, ctx) => {
 
         //
-        // ROOT
+        // ROOT => STATE
         //
         if (
-          data.type ===
-          "LOK_SABHA"
+          data.type === "STATE"
         ) {
 
           //
-          // NO PARENT
+          // STATE cannot have parent
           //
           if (
             data.parentId
           ) {
 
             ctx.addIssue({
+
               code:
                 z.ZodIssueCode.custom,
 
               message:
-                "LOK_SABHA cannot have parentId",
+                "STATE cannot have parentId",
 
               path: [
                 "parentId",
@@ -104,11 +110,12 @@ export const createGeographySchema =
           }
 
           //
-          // REQUIRED ROOT LOCATION
+          // REQUIRED FIELDS
           //
           if (!data.state) {
 
             ctx.addIssue({
+
               code:
                 z.ZodIssueCode.custom,
 
@@ -122,27 +129,11 @@ export const createGeographySchema =
           }
 
           if (
-            !data.district
-          ) {
-
-            ctx.addIssue({
-              code:
-                z.ZodIssueCode.custom,
-
-              message:
-                "District is required",
-
-              path: [
-                "district",
-              ],
-            });
-          }
-
-          if (
             !data.pincode
           ) {
 
             ctx.addIssue({
+
               code:
                 z.ZodIssueCode.custom,
 
@@ -157,18 +148,47 @@ export const createGeographySchema =
         }
 
         //
-        // CHILD TYPES
+        // DISTRICT VALIDATION
         //
-        else {
+        if (
+          data.type === "DISTRICT"
+        ) {
+
+          if (
+            !data.district
+          ) {
+
+            ctx.addIssue({
+
+              code:
+                z.ZodIssueCode.custom,
+
+              message:
+                "District is required",
+
+              path: [
+                "district",
+              ],
+            });
+          }
+        }
+
+        //
+        // ALL CHILD TYPES
+        //
+        if (
+          data.type !== "STATE"
+        ) {
 
           //
-          // PARENT REQUIRED
+          // parentId required
           //
           if (
             !data.parentId
           ) {
 
             ctx.addIssue({
+
               code:
                 z.ZodIssueCode.custom,
 
@@ -183,3 +203,4 @@ export const createGeographySchema =
         }
       }
     );
+

@@ -7,6 +7,4 @@ const router = express.Router();
 router.post("/login",controller.sendOtp);
 router.post("/verify-otp",controller.verifyOtp);
 
-
-
 export default router;
